@@ -12,7 +12,7 @@ from ultralytics import YOLO
 IGNITE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def train(data_path, epochs=50, imgsz=640, base_model="yolov5su.pt"):
+def train(data_path, epochs=50, imgsz=640, base_model="yolo11n.pt"):
     print("[IGNITE] Starting training...")
 
     model = YOLO(base_model)
@@ -30,6 +30,6 @@ if __name__ == "__main__":
     parser.add_argument("--data", default="data.yaml", help="YOLO dataset YAML")
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--imgsz", type=int, default=640)
-    parser.add_argument("--model", default="yolov5su.pt", help="Base weights to fine-tune")
+    parser.add_argument("--model", default="yolo11n.pt", help="Base weights to fine-tune")
     args = parser.parse_args()
     train(args.data, args.epochs, args.imgsz, args.model)
