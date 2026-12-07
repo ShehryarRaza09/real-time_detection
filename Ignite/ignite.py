@@ -1,39 +1,58 @@
+import os
 import sys
 import time
+
 import cv2
-from core.capture import ScreenCapture
+
+# Allow running from any folder: python Ignite/ignite.py
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
+
+from core.capture import ScreenCapture, CameraError
 from core.detector import Detector
+
+WINDOW = "Ignite - Detection View"
+
 
 def main():
     print("[IGNITE] Starting real-time detection system...")
 
-    capture = ScreenCapture(region_size=416)
-    detector = Detector(model_path="lib/best.pt")
+    try:
+        capture = ScreenCapture(camera_index=0)
+    except CameraError as e:
+        sys.exit(f"[IGNITE] ERROR: {e}")
 
-    while True:
-        frame = capture.get_frame()
+    detector = Detector(model_path=os.path.join(BASE_DIR, "lib", "best.pt"))
+    print("[IGNITE] Press 'q' in the window to quit")
 
-        if frame is None:
-            continue
+    try:
+        while True:
+            try:
+                frame = capture.get_frame()
+            except CameraError as e:
+                print(f"[IGNITE] ERROR: {e}")
+                break
 
-        results, annotated_frame = detector.predict(frame)
+            if frame is None:
+                continue
 
-        cv2.imshow("Ignite - Detection View", annotated_frame)
+            results, annotated_frame = detector.predict(frame)
 
-        # FPS calculation (safe)
-        fps = int(1 / max(time.time() - capture.last_time, 1e-5))
-        capture.last_time = time.time()
+            # FPS calculation (safe)
+            now = time.time()
+            fps = int(1 / max(now - capture.last_time, 1e-5))
+            capture.last_time = now
 
-        cv2.setWindowTitle(
-            "Ignite - Detection View",
-            f"Ignite | FPS: {fps}"
-        )
+            cv2.putText(annotated_frame, f"FPS: {fps}", (10, 25),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+            cv2.imshow(WINDOW, annotated_frame)
 
-        # ✅ MUST be inside loop
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
+            if cv2.waitKey(1) & 0xFF == ord('q'):
+                break
+    finally:
+        capture.release()
+        cv2.destroyAllWindows()
 
-    cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()
